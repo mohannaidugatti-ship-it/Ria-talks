@@ -1,0 +1,424 @@
+
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ria Talks</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#101820;
+ color:white;
+ font-family:'Noto Sans Telugu',sans-serif;
+}
+header{
+ text-align:center;
+ padding:16px 8px 10px;
+ color:#00d9ff;
+ font-size:25px;
+ font-weight:bold;
+}
+.sub{
+ text-align:center;
+ color:#b8c9d5;
+ font-size:12px;
+ margin-bottom:15px;
+}
+.main{padding:10px;max-width:650px;margin:auto}
+.searchbox{
+ display:flex;
+ gap:7px;
+}
+input{
+ width:100%;
+ min-width:0;
+ padding:13px 10px;
+ border:1px solid #087e9c;
+ border-radius:8px;
+ background:#263e52;
+ color:white;
+ font-size:16px;
+ font-family:inherit;
+ outline:none;
+}
+button{
+ border:0;
+ border-radius:8px;
+ padding:10px 13px;
+ background:#087e9c;
+ color:white;
+ font-family:inherit;
+ font-size:14px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.searchbtn{min-width:85px}
+.clear{
+ width:100%;
+ margin-top:8px;
+ background:#263e52;
+}
+.status{
+ text-align:center;
+ color:#00d9ff;
+ font-size:13px;
+ padding:15px 5px;
+}
+.card{
+ background:#1b2c39;
+ border:1px solid #304b5c;
+ border-radius:10px;
+ padding:12px;
+ margin:12px 0;
+}
+.card h3{
+ color:#00d9ff;
+ font-size:17px;
+ margin:0 0 10px;
+}
+.card p{
+ font-size:15px;
+ line-height:1.9;
+ margin:7px 0;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+.card img{
+ display:block;
+ width:100%;
+ max-height:240px;
+ object-fit:contain;
+ border-radius:8px;
+ margin:8px auto;
+ background:#263e52;
+}
+.small{
+ color:#a8bdca;
+ font-size:12px;
+}
+.link{
+ display:block;
+ color:#42d9ff;
+ font-size:13px;
+ margin-top:12px;
+ text-decoration:none;
+}
+.related{
+ margin-top:18px;
+ border-top:1px solid #405564;
+ padding-top:12px;
+}
+.related a{
+ display:block;
+ padding:9px 4px;
+ color:#00d9ff;
+ text-decoration:none;
+ font-size:14px;
+ border-bottom:1px solid #304b5c;
+}
+.back{
+ width:100%;
+ margin-top:10px;
+ background:#263e52;
+}
+footer{
+ text-align:center;
+ color:#00d9ff;
+ font-size:13px;
+ padding:25px 5px;
+}
+</style>
+</head>
+
+<body>
+
+<header>📚 VIGNANAM</header>
+<div class="sub">తెలుగు విజ్ఞాన ప్రపంచం</div>
+
+<div class="main">
+
+<div id="home">
+ <div class="searchbox">
+  <input id="query" type="search"
+   placeholder="ఏ విషయం గురించి తెలుసుకోవాలి?"
+   onkeydown="if(event.key==='Enter')search()">
+  <button class="searchbtn" onclick="search()">SEARCH</button>
+ </div>
+ <button class="clear" onclick="clearSearch()">DELETE HISTORY</button>
+</div>
+
+<div id="status" class="status">
+ మీకు కావలసిన విషయాన్ని వెతకండి
+</div>
+
+<div id="results"></div>
+
+<div id="article"></div>
+
+<button id="back" class="back" style="display:none"
+ onclick="goBack()">← BACK</button>
+
+</div>
+
+<footer>Powered / Presented by Ria ❤️</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let previousResults = [];
+let currentQuery = "";
+let requestNumber = 0;
+
+function clearSearch(){
+ $('query').value='';
+ $('results').innerHTML='';
+ $('article').innerHTML='';
+ $('status').innerText='మీకు కావలసిన విషయాన్ని వెతకండి';
+ $('back').style.display='none';
+ $('query').focus();
+}
+
+function goBack(){
+ $('article').innerHTML='';
+ $('results').innerHTML=previousResults.join('');
+ $('back').style.display='none';
+ $('status').innerText='శోధన ఫలితాలు';
+}
+
+function googleLink(q){
+ return 'https://www.google.com/search?q='+
+ encodeURIComponent(q+' తెలుగు వివరణ -video -youtube -shorts -reels');
+}
+
+async function wikiSearch(lang,q){
+ const url='https://'+lang+'.wikipedia.org/w/api.php?'+
+ new URLSearchParams({
+  action:'query',
+  generator:'search',
+  gsrsearch:q,
+  gsrnamespace:'0',
+  gsrlimit:'7',
+  prop:'extracts|pageimages|info',
+  exchars:'6500',
+  explaintext:'1',
+  exsectionformat:'plain',
+  piprop:'thumbnail',
+  pithumbsize:'600',
+  inprop:'url',
+  format:'json',
+  formatversion:'2',
+  origin:'*'
+ });
+
+ const response=await fetch(url);
+ if(!response.ok) throw Error('Wikipedia connection failed');
+
+ const data=await response.json();
+ return data.query?.pages || [];
+}
+
+async function exactSearch(lang,q){
+ const url='https://'+lang+'.wikipedia.org/w/api.php?'+
+ new URLSearchParams({
+  action:'query',
+  titles:q,
+  prop:'extracts|pageimages|info',
+  exchars:'6500',
+  explaintext:'1',
+  piprop:'thumbnail',
+  pithumbsize:'600',
+  inprop:'url',
+  format:'json',
+  formatversion:'2',
+  origin:'*'
+ });
+
+ const response=await fetch(url);
+ if(!response.ok) return null;
+ const data=await response.json();
+ const page=data.query?.pages?.[0];
+
+ if(!page || page.missing || !page.extract) return null;
+ return page;
+}
+
+// English text to Telugu
+async function translateText(text){
+ if(!text) return text;
+
+ const chunks=[];
+ for(let i=0;i<text.length;i+=400){
+  chunks.push(text.slice(i,i+400));
+ }
+
+ let output='';
+
+ for(const chunk of chunks){
+  try{
+   const url='https://api.mymemory.translated.net/get?'+
+    new URLSearchParams({
+     q:chunk,
+     langpair:'en|te'
+    });
+
+   const response=await fetch(url);
+   const data=await response.json();
+
+   if(data.responseStatus===200){
+    output+=data.responseData.translatedText+' ';
+   }else{
+    output+=chunk+' ';
+   }
+  }catch(e){
+   output+=chunk+' ';
+  }
+ }
+
+ return output.trim();
+}
+
+function cleanText(text){
+ const div=document.createElement('div');
+ div.innerHTML=text || '';
+ return div.textContent || div.innerText || '';
+}
+
+async function search(){
+ const q=$('query').value.trim();
+ if(!q) return;
+
+ const id=++requestNumber;
+ currentQuery=q;
+ previousResults=[];
+
+ $('results').innerHTML='';
+ $('article').innerHTML='';
+ $('back').style.display='none';
+ $('status').innerText='విజ్ఞాన సమాచారం వెతుకుతున్నాం...';
+
+ try{
+  // First try exact Telugu Wikipedia title
+  let pages=[];
+  let exact=await exactSearch('te',q);
+
+  if(id!==requestNumber) return;
+
+  if(exact){
+   pages=[exact];
+  }else{
+   // Telugu Wikipedia search
+   pages=await wikiSearch('te',q);
+  }
+
+  if(id!==requestNumber) return;
+
+  // If Telugu results are missing, search English Wikipedia
+  if(!pages.length){
+   $('status').innerText='English Wikipediaలో వెతుకుతున్నాం...';
+   pages=await wikiSearch('en',q);
+  }
+
+  if(id!==requestNumber) return;
+
+  if(!pages.length){
+   $('status').innerText='Wikipediaలో సమాచారం దొరకలేదు. Googleలో వెతకండి.';
+   showGoogle(q);
+   return;
+  }
+
+  $('status').innerText='సమాచారం సిద్ధం చేస్తున్నాం...';
+
+  const cards=[];
+
+  for(const page of pages){
+   if(id!==requestNumber) return;
+
+   let text=cleanText(page.extract || '');
+
+   if(!text) continue;
+
+   // Translate English Wikipedia content
+   if(page.lang==='en' || !page.lang && page.title){
+    if(!page.title.match(/[ఀ-౿]/)){
+     text=await translateText(text);
+    }
+   }
+
+   if(id!==requestNumber) return;
+
+   const image=page.thumbnail?.source || '';
+   const title=page.title || q;
+   const wiki='https://'+
+    (page.lang==='en' || !page.lang && !title.match(/[ఀ-౿]/)
+     ? 'en' : 'te')+
+    '.wikipedia.org/wiki/'+encodeURIComponent(title.replace(/ /g,'_'));
+
+   cards.push(`
+    <div class="card">
+     <h3>${escapeHTML(title)}</h3>
+     ${image ? `<img src="${image}" loading="lazy" alt="Reference picture">`:''}
+     <p>${escapeHTML(text)}</p>
+     <a class="link" href="${wiki}" target="_blank">
+      పూర్తి సమాచారం Wikipediaలో చదవండి ↗
+     </a>
+    </div>
+   `);
+  }
+
+  if(id!==requestNumber) return;
+
+  if(!cards.length){
+   $('status').innerText='పూర్తి సమాచారం అందుబాటులో లేదు.';
+   showGoogle(q);
+   return;
+  }
+
+  previousResults=cards;
+  $('results').innerHTML=cards.join('');
+  $('status').innerText='శోధన పూర్తయింది';
+
+  showGoogle(q);
+
+ }catch(error){
+  if(id!==requestNumber) return;
+  $('status').innerText='కనెక్షన్ సమస్య. మళ్లీ ప్రయత్నించండి.';
+  showGoogle(q);
+ }
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ })[c]);
+}
+
+function showGoogle(q){
+ const box=document.createElement('div');
+ box.className='card related';
+ box.innerHTML=`
+  <h3>🔎 మరిన్ని విజ్ఞాన వనరులు</h3>
+  <a href="${googleLink(q)}" target="_blank">
+   Googleలో ఈ విషయం గురించి మరింత సమాచారం వెతకండి ↗
+  </a>
+  <a href="https://te.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(q)}" target="_blank">
+   తెలుగు Wikipedia ↗
+  </a>
+  <a href="https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(q)}&title=Special:MediaSearch&type=image" target="_blank">
+   సంబంధిత Reference Pictures ↗
+  </a>
+ `;
+ $('results').appendChild(box);
+}
+</script>
+
+</body>
+</html>
