@@ -23,7 +23,7 @@ header{
 input{
  flex:1;min-width:0;padding:13px 10px;
  background:#263e52;border:1px solid #087e9c;
- color:white;border-radius:8px;font-size:20px;
+ color:white;border-radius:8px;font-size:16px;
  font-family:inherit;outline:none;
 }
 button{
@@ -39,7 +39,12 @@ button{
  border-radius:10px;padding:13px;margin-bottom:12px;
 }
 .card h3{color:#00d9ff;font-size:18px;margin:0 0 10px}
-.card p{font-size:15px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.card p{
+ font-size:17px;
+ line-height:2;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
 .card img{
  width:100%;max-height:260px;object-fit:contain;
  border-radius:8px;margin:8px 0;background:#263e52;
@@ -99,7 +104,6 @@ function safe(s){
  })[c]);
 }
 
-// Search Wikipedia and preserve relevance order
 async function wikiSearch(q){
  const url='https://en.wikipedia.org/w/api.php?'+
  new URLSearchParams({
@@ -119,7 +123,6 @@ async function wikiSearch(q){
  return d.query?.search||[];
 }
 
-// Get article information for the selected result
 async function getArticle(title){
  const url='https://en.wikipedia.org/w/api.php?'+
  new URLSearchParams({
@@ -143,7 +146,6 @@ async function getArticle(title){
  return d.query?.pages?.[0];
 }
 
-// Translate English into Telugu
 async function translate(text){
  if(!text)return '';
  const chunks=[];
@@ -187,7 +189,6 @@ async function search(){
    return;
   }
 
-  // Exact title match gets priority
   const normal=s=>s.toLowerCase()
    .replace(/[^a-z0-9 ]/g,'')
    .replace(/\s+/g,' ').trim();
@@ -200,7 +201,6 @@ async function search(){
 
   status.innerText='సరైన వ్యాసాన్ని తెరుస్తున్నాం...';
 
-  // Show up to three relevant results
   const selected=sorted.slice(0,3);
 
   for(let i=0;i<selected.length;i++){
